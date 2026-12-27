@@ -39,7 +39,7 @@ export default function HomePage() {
 
       <Estimator />
 
-      <section className="bg-ink py-20 text-white md:py-28" aria-labelledby="dash-title">
+      <section data-tone="dark" className="bg-ink py-20 text-white md:py-28" aria-labelledby="dash-title">
         <div className="wrap">
           <div className="mb-12 flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
             <h2 id="dash-title" className="max-w-[14ch] text-[clamp(2.2rem,5vw,4.2rem)]">Four days of one site, at a glance</h2>

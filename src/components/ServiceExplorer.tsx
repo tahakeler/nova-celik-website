@@ -17,7 +17,7 @@ export default function ServiceExplorer() {
           </p>
         </div>
         <div className="mt-10 grid gap-x-16 gap-y-6 lg:mt-14 lg:grid-cols-[1fr_1.15fr]">
-          <div className="sticky top-[76px] z-10 -mx-5 bg-white px-5 pb-3 pt-4 sm:mx-0 sm:px-0 lg:order-2 lg:top-28 lg:self-start lg:pt-0">
+          <div className="sticky top-0 z-10 -mx-5 bg-white px-5 pb-3 pt-[84px] sm:mx-0 sm:px-0 lg:order-2 lg:top-28 lg:self-start lg:pt-0">
             <div className="mx-auto max-w-[420px] lg:max-w-none">
               <ServiceCurve id={active.id} label={active.curve} />
             </div>

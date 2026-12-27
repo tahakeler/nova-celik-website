@@ -40,13 +40,13 @@ export default function NightGap() {
     `flex min-h-[62vh] flex-col justify-center lg:min-h-[78vh] transition-opacity duration-500 ${step === n ? '' : 'lg:opacity-40'}`;
 
   return (
-    <section className="bg-ink pt-20 text-white md:pt-28" aria-labelledby="gap-title">
+    <section data-tone="dark" className="bg-ink pt-20 text-white md:pt-28" aria-labelledby="gap-title">
       <div className="wrap">
         <h2 id="gap-title" className="max-w-[16ch] text-[clamp(2.3rem,5.4vw,4.8rem)] leading-[1.02]">
           Same site, same hours, {(busy / quiet).toFixed(1)} times the power
         </h2>
         <div className="mt-10 grid lg:mt-4 lg:grid-cols-[1fr_1.9fr] lg:gap-16">
-          <div className="sticky top-[76px] z-10 -mx-5 self-start bg-ink px-5 pb-4 pt-4 sm:-mx-8 sm:px-8 lg:order-2 lg:mx-0 lg:flex lg:h-[calc(100vh-76px)] lg:flex-col lg:justify-center lg:px-0">
+          <div className="sticky top-0 z-10 -mx-5 self-start bg-ink px-5 pb-4 pt-[84px] sm:-mx-8 sm:px-8 lg:order-2 lg:mx-0 lg:flex lg:h-screen lg:flex-col lg:justify-center lg:px-0">
             <LoadChart
               dark
               label="Power on 27 and 28 May 2025, in kilowatts"

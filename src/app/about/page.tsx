@@ -49,7 +49,7 @@ export default function AboutPage() {
           </dl>
         </div>
       </section>
-      <section className="bg-cobalt py-20 text-white md:py-28">
+      <section data-tone="dark" className="bg-cobalt py-20 text-white md:py-28">
         <div className="wrap grid gap-14 md:grid-cols-2 md:gap-20">
           <div>
             <h2>What we want to see</h2>

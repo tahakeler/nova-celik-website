@@ -92,7 +92,7 @@ export default function CityHero() {
   const left = `${(t / 1440) * 100}%`;
 
   return (
-    <section className="relative isolate -mt-[76px] flex min-h-[max(640px,100svh)] flex-col justify-between overflow-hidden bg-ink text-white">
+    <section data-tone="dark" className="relative isolate -mt-[76px] flex min-h-[max(640px,100svh)] flex-col justify-between overflow-hidden bg-ink text-white">
       <div ref={holder} className="absolute inset-0 -z-10">
         <Image
           src="/images/bangkok-dusk.jpg"

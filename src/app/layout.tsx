@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { Archivo } from 'next/font/google';
+import PointerEffects from '@/components/PointerEffects';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import '@/styles/globals.css';
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { readonly children: ReactNode 
         <SiteHeader />
         <main id="main-content">{children}</main>
         <SiteFooter />
+        <PointerEffects />
       </body>
     </html>
   );

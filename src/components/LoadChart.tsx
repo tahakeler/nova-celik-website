@@ -30,6 +30,9 @@ type Props = {
   readonly compare?: boolean;
   readonly limit?: { value: number; label: string };
   readonly initialTime: number;
+  /** Set both to steer the reading line from outside. */
+  readonly time?: number;
+  readonly onTime?: (time: number) => void;
   readonly dark?: boolean;
 };
 
@@ -51,12 +54,16 @@ export default function LoadChart({
   compare = false,
   limit,
   initialTime,
+  time: given,
+  onTime,
   dark = false,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
   const height = width < 560 ? Math.min(tall, 270) : tall;
-  const [time, setTime] = useState(initialTime);
+  const [own, setOwn] = useState(initialTime);
+  const time = given ?? own;
+  const setTime = onTime ?? setOwn;
   const gradient = useId();
   const seen = useSeen(box);
 
@@ -68,7 +75,7 @@ export default function LoadChart({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => setTime(initialTime), [initialTime]);
+  useEffect(() => setOwn(initialTime), [initialTime]);
 
   const x = (t: number) =>
     PAD.left + ((t - from) / (to - from)) * (width - PAD.left - PAD.right);
@@ -112,7 +119,7 @@ export default function LoadChart({
     const jump = { ArrowLeft: -5, ArrowRight: 5, PageDown: -60, PageUp: 60 }[event.key];
     if (!jump) return;
     event.preventDefault();
-    setTime((t) => Math.min(to - 5, Math.max(from, t + jump)));
+    setTime(Math.min(to - 5, Math.max(from, time + jump)));
   };
 
   const valueText = (r: (typeof readings)[number]) =>

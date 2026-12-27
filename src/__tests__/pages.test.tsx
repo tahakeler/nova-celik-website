@@ -6,6 +6,7 @@ import HeatStrip from '@/components/HeatStrip';
 import NightGap from '@/components/NightGap';
 import ServiceExplorer from '@/components/ServiceExplorer';
 import SiteHeader from '@/components/SiteHeader';
+import { parseLayout } from '@/lib/dashboard';
 import { billAt, estimateMessage } from '@/lib/estimate';
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/services' }));
@@ -74,4 +75,34 @@ test('four-day strip can be read with the keyboard', () => {
   fireEvent.keyDown(strip, { key: 'ArrowDown' });
   fireEvent.keyDown(strip, { key: 'ArrowRight' });
   expect(strip).toHaveAttribute('aria-valuetext', expect.stringMatching(/^28 May, 07:15: \d+ kW$/));
+});
+
+test('dashboard boxes can be removed, restored in place and moved by keyboard', () => {
+  const { container } = render(<Dashboard />);
+  const boxes = () => [...container.querySelectorAll<HTMLElement>('[data-flip="panel"]')].map((n) => n.dataset.key);
+  const original = boxes();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit layout' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Highest demand' }));
+  expect(boxes()).not.toContain('peak');
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+  expect(boxes()).toEqual(original);
+  fireEvent.keyDown(screen.getByRole('button', { name: /Move Energy used/ }), { key: 'ArrowRight' });
+  expect(boxes().slice(0, 2)).toEqual(['peak', 'energy']);
+  fireEvent.click(screen.getByRole('button', { name: 'Reset layout' }));
+  expect(boxes()).toEqual(original);
+});
+
+test('hours can be sorted by power', () => {
+  const { container } = render(<Dashboard />);
+  fireEvent.click(screen.getByRole('button', { name: 'Highest first' }));
+  const hours = [...container.querySelectorAll('[data-flip="hour"]')];
+  expect(hours[0]).not.toHaveTextContent('00:00');
+  expect(hours).toHaveLength(24);
+});
+
+test('a damaged saved layout is ignored', () => {
+  expect(parseLayout('["energy","energy"]')).toBeNull();
+  expect(parseLayout('["nope"]')).toBeNull();
+  expect(parseLayout('{')).toBeNull();
+  expect(parseLayout('["cost","energy"]')).toEqual(['cost', 'energy']);
 });

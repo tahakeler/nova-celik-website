@@ -13,7 +13,7 @@ export default function Estimator() {
   const [shown] = useTween(target, 450);
 
   return (
-    <section className="bg-cobalt py-20 text-white md:py-28" aria-labelledby="save-title">
+    <section data-tone="dark" className="bg-cobalt py-20 text-white md:py-28" aria-labelledby="save-title">
       <div className="wrap grid gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-20">
         <div>
           <h2 id="save-title" className="max-w-[14ch]">What would a smaller bill be worth?</h2>

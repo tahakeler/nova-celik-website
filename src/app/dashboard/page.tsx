@@ -8,13 +8,17 @@ export const metadata: Metadata = {
 
 export default function DashboardPage() {
   return (
-    <div className="wrap pb-24 pt-10 md:pt-14">
-      <h1 className="rise text-[clamp(2.2rem,5vw,4.2rem)]">One site’s electricity</h1>
-      <p className="mb-8 mt-3 max-w-[70ch] text-lg text-ink-soft">
-        Recorded from a single meter from 26 to 29 May 2025, shown as five-minute averages. This is a
-        recording, not a live feed.
-      </p>
-      <Dashboard />
+    <div data-tone="dark" className="-mt-[76px] bg-[#0a1230] pt-[76px] text-white">
+      <div className="mx-auto max-w-[1440px] px-3 pb-24 pt-10 sm:px-5 md:pt-12 lg:px-8">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-x-12 gap-y-3 px-1">
+          <h1 className="rise text-[clamp(2.2rem,4.6vw,3.9rem)]">One site’s electricity</h1>
+          <p className="max-w-[48ch] text-[#c3cff2]">
+            Recorded from a single meter from 26 to 29 May 2025, shown as five-minute averages. This is a
+            recording, not a live feed.
+          </p>
+        </div>
+        <Dashboard />
+      </div>
     </div>
   );
 }

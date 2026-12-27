@@ -36,6 +36,7 @@ export default function CityHero() {
   const intro = useRef(0);
   const time = useRef(REST);
   const load = useRef(0.6);
+  const look = useRef([0, 0]);
   const [t, setT] = useState(REST);
   const [ready, setReady] = useState(false);
 
@@ -56,9 +57,9 @@ export default function CityHero() {
         const made = createCity(surface, photo, mask, 0.38);
         if (!made) return;
         city.current = made;
-        made.draw(time.current, load.current);
+        made.draw(time.current, load.current, look.current);
         setReady(true);
-        resize = new ResizeObserver(() => made.draw(time.current, load.current));
+        resize = new ResizeObserver(() => made.draw(time.current, load.current, look.current));
         resize.observe(surface);
         if (prefersReducedMotion() || window.scrollY > 200) return;
         // The day plays once, then waits at dusk.
@@ -85,8 +86,41 @@ export default function CityHero() {
     time.current = t;
     // Windows dim and brighten with the site's own reading.
     if (kw !== null) load.current = Math.min(1, Math.max(0, (kw - 30) / 90));
-    city.current?.draw(t, load.current);
+    city.current?.draw(t, load.current, look.current);
   }, [t, kw]);
+
+  // The view follows the pointer sideways and moves in while scrolling.
+  useEffect(() => {
+    if (!ready || prefersReducedMotion()) return;
+    const goal = [0, 0];
+    let frame = 0;
+    const tick = () => {
+      const now = look.current;
+      look.current = now.map((v, i) => v + (goal[i] - v) * 0.09);
+      city.current?.draw(time.current, load.current, look.current);
+      const moving = goal.some((g, i) => Math.abs(g - look.current[i]) > 0.002);
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (!frame && window.scrollY < window.innerHeight) frame = requestAnimationFrame(tick);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse') return;
+      goal[0] = (event.clientX / window.innerWidth) * 2 - 1;
+      wake();
+    };
+    const scroll = () => {
+      goal[1] = Math.min(1, window.scrollY / window.innerHeight);
+      wake();
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('scroll', scroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('scroll', scroll);
+    };
+  }, [ready]);
 
   const reading = kw === null ? 'no reading' : `${kw.toFixed(0)} kW`;
   const left = `${(t / 1440) * 100}%`;

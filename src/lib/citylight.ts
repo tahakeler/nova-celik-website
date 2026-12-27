@@ -55,11 +55,14 @@ const vertex = `attribute vec2 p;varying vec2 s;void main(){s=vec2(p.x*.5+.5,.5-
 const fragment = `precision mediump float;
 varying vec2 s;
 uniform sampler2D photo,mask;
-uniform vec2 scale,offset;
+uniform vec2 scale,offset,look;
 uniform vec3 top,horizon,ambient;
 uniform float lamps,dusk,load,wide;
 void main(){
-  vec2 uv=s*scale+offset;
+  // Near ground moves more than the far skyline, which gives the photo depth.
+  vec2 uv=(s*scale+offset-vec2(.5,1.))*(1.-.05*look.y)+vec2(.5,1.);
+  float close=.25+1.5*smoothstep(.55,1.,uv.y);
+  uv.x=mix(uv.x,.5,.05)+look.x*.014*close;
   vec3 c=texture2D(photo,uv).rgb;
   vec3 m=texture2D(mask,uv).rgb;
   float lum=dot(c,vec3(.3,.59,.11));
@@ -79,7 +82,11 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 
-export type City = { draw: (t: number, load: number) => void; dispose: () => void };
+export type City = {
+  /** `look`: sideways view from -1 to 1, and how far the viewer has moved in, from 0 to 1. */
+  draw: (t: number, load: number, look: readonly number[]) => void;
+  dispose: () => void;
+};
 
 /** Returns null when WebGL is missing or the images cannot be read. */
 export function createCity(canvas: HTMLCanvasElement, photo: HTMLImageElement, mask: HTMLImageElement, focusX: number): City | null {
@@ -122,11 +129,11 @@ export function createCity(canvas: HTMLCanvasElement, photo: HTMLImageElement, m
   gl.uniform1i(uniform('photo'), 0);
   gl.uniform1i(uniform('mask'), 1);
   const u = Object.fromEntries(
-    ['scale', 'offset', 'top', 'horizon', 'ambient', 'lamps', 'dusk', 'load', 'wide'].map((n) => [n, uniform(n)])
+    ['scale', 'offset', 'look', 'top', 'horizon', 'ambient', 'lamps', 'dusk', 'load', 'wide'].map((n) => [n, uniform(n)])
   );
 
   return {
-    draw(t, load) {
+    draw(t, load, look) {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       const width = Math.round(canvas.clientWidth * ratio);
       const height = Math.round(canvas.clientHeight * ratio);
@@ -141,6 +148,7 @@ export function createCity(canvas: HTMLCanvasElement, photo: HTMLImageElement, m
       const scale = shape > 1 ? [1, 1 / shape] : [shape, 1];
       gl.uniform2f(u.scale, scale[0], scale[1]);
       gl.uniform2f(u.offset, (1 - scale[0]) * focusX, 1 - scale[1]);
+      gl.uniform2f(u.look, look[0], look[1]);
       const light = lightAt(t);
       gl.uniform3fv(u.top, light.top);
       gl.uniform3fv(u.horizon, light.horizon);

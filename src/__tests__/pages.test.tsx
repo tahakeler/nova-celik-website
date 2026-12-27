@@ -66,15 +66,18 @@ test('contact message is filled only from sensible figures', () => {
 test('service explorer shows the picked service', () => {
   render(<ServiceExplorer />);
   fireEvent.click(screen.getByRole('button', { name: /HVAC optimization/ }));
-  expect(screen.getByRole('img')).toHaveAccessibleName('Sketch: The afternoon cooling peak, reduced');
+  expect(screen.getByRole('img')).toHaveAccessibleName(/^3D model of an industrial site\. The rooftop units slow down/);
 });
 
 test('four-day strip can be read with the keyboard', () => {
   render(<HeatStrip />);
   const strip = screen.getByRole('slider');
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(strip, { key: 'ArrowUp' });
+  for (let i = 0; i < 48; i++) fireEvent.keyDown(strip, { key: 'ArrowRight' });
+  expect(strip).toHaveAttribute('aria-valuetext', expect.stringMatching(/^26 May, 23:30: \d+ kW$/));
+  fireEvent.keyDown(strip, { key: 'ArrowLeft' });
   fireEvent.keyDown(strip, { key: 'ArrowDown' });
-  fireEvent.keyDown(strip, { key: 'ArrowRight' });
-  expect(strip).toHaveAttribute('aria-valuetext', expect.stringMatching(/^28 May, 07:15: \d+ kW$/));
+  expect(strip).toHaveAttribute('aria-valuetext', expect.stringMatching(/^27 May, 23:00: \d+ kW$/));
 });
 
 test('dashboard boxes can be removed, restored in place and moved by keyboard', () => {

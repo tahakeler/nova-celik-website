@@ -49,11 +49,12 @@ export function blocks(readings: Reading[], size: number) {
     const start = r.t - (r.t % size);
     groups.set(start, [...(groups.get(start) ?? []), r.kw]);
   }
-  return [...groups].map(([t, kw]) => ({ t, kw: mean(kw) })).sort((a, b) => a.t - b.t);
+  return [...groups].map(([t, kw]) => ({ t, kw: mean(kw), readings: kw.length })).sort((a, b) => a.t - b.t);
 }
 
 export function summary(readings: Reading[]) {
-  const demand = blocks(readings, 15);
+  // Blocks cut short by a recording gap would overstate the peak.
+  const demand = blocks(readings, 15).filter((b) => b.readings === 3);
   const peak = demand.reduce((a, b) => (b.kw > a.kw ? b : a));
   const average = averageKw(readings);
   return {

@@ -19,14 +19,18 @@ describe('meter data', () => {
   test('blocks average readings and keep gaps out', () => {
     const make = (t: number, kw: number) => ({ ...meter['2025-05-28'][0], t, kw });
     expect(blocks([make(0, 10), make(5, 20), make(30, 40)], 15)).toEqual([
-      { t: 0, kw: 15 },
-      { t: 30, kw: 40 },
+      { t: 0, kw: 15, readings: 2 },
+      { t: 30, kw: 40, readings: 1 },
     ]);
   });
 
   test('the early morning of 28 May used far more than 27 May', () => {
     const at = (day: (typeof days)[number]) => averageKw(between(meter[day], 300, 540));
     expect(at('2025-05-28') / at('2025-05-27')).toBeGreaterThan(2.5);
+  });
+
+  test('the peak ignores blocks cut short by a gap', () => {
+    expect(summary(meter['2025-05-26']).peak.t).not.toBe(945);
   });
 
   test('formats time and CSV', () => {

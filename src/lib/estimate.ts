@@ -12,6 +12,19 @@ export const yearlySaving = (bill: number, cut: number) => Math.round((bill * 12
 
 export const thb = (value: number) => `${value.toLocaleString('en-US')} THB`;
 
+/** Largest first. A yearly amount is laid out in these coins, like counting cash. */
+const COINS = [1_000_000, 100_000, 10_000, 1_000];
+
+/** How many of each coin make up the amount, rounded down to the thousand. */
+export function change(amount: number) {
+  let left = amount;
+  return COINS.map((value) => {
+    const count = Math.floor(left / value);
+    left -= count * value;
+    return count;
+  });
+}
+
 /** Text for the contact form. Returns undefined unless both figures are sensible. */
 export function estimateMessage(bill: string | null, cut: string | null) {
   const b = Number(bill);

@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ServiceCurve from '@/components/ServiceCurve';
 import { services, type ServiceId } from '@/data/services';
-import { useSeen } from '@/lib/motion';
-import type { Factory } from '@/lib/scene/factory';
+import { useScene } from '@/lib/scene/useScene';
 
 const effect: Record<ServiceId, string> = {
   consulting: 'A scan finds where the site wastes energy. Those spots glow orange.',
@@ -24,46 +23,31 @@ const key = [
 
 export default function ServiceExplorer() {
   const [active, setActive] = useState(services[0]);
-  const [mode, setMode] = useState<'wait' | '3d' | 'flat'>('wait');
-  const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const factory = useRef<Factory | null>(null);
   const markers = useRef<Partial<Record<ServiceId, HTMLButtonElement | null>>>({});
-  const near = useSeen(frame, '700px 0px 700px 0px');
   const current = useRef(active.id);
-
-  useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    let resize: ResizeObserver | undefined;
-    const start = async () => {
-      const { canDraw3d } = await import('@/lib/scene/stage');
-      if (gone || !canvas.current) return;
-      if (!canDraw3d()) return setMode('flat');
+  const [factory, mode] = useScene(
+    canvas,
+    async () => {
       const { createFactory } = await import('@/lib/scene/factory');
-      const surface = canvas.current;
-      if (gone || !surface) return;
-      const made = createFactory(surface, current.current, (id, x, y, visible) => {
-        const node = markers.current[id];
-        if (!node) return;
-        node.style.transform = `translate(${x * surface.clientWidth}px, ${y * surface.clientHeight}px) translate(-50%, -50%)`;
-        node.style.visibility = visible ? 'visible' : 'hidden';
-      });
-      factory.current = made;
-      const place = () => (window.innerWidth >= 1024 ? made.shift(0.17, -0.02) : made.shift(0, 0));
-      place();
-      resize = new ResizeObserver(place);
-      resize.observe(surface);
-      setMode('3d');
-    };
-    start().catch(() => !gone && setMode('flat'));
-    return () => {
-      gone = true;
-      resize?.disconnect();
-      factory.current?.dispose();
-      factory.current = null;
-    };
-  }, [near]);
+      return (surface) =>
+        createFactory(surface, current.current, (id, x, y, visible) => {
+          const node = markers.current[id];
+          if (!node) return;
+          node.style.transform = `translate(${x * surface.clientWidth}px, ${y * surface.clientHeight}px) translate(-50%, -50%)`;
+          node.style.visibility = visible ? 'visible' : 'hidden';
+        });
+    },
+    '700px 0px 700px 0px'
+  );
+
+  // Wide screens leave room for the words on the left.
+  useEffect(() => {
+    const place = () => factory.current?.shift(window.innerWidth >= 1024 ? 0.17 : 0, window.innerWidth >= 1024 ? -0.02 : 0);
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [factory, mode]);
 
   const pick = (id: ServiceId) => {
     const next = services.find((s) => s.id === id);
@@ -85,10 +69,11 @@ export default function ServiceExplorer() {
         <p className="mt-4 max-w-[34ch] text-lg text-ink-soft">{mode === 'flat' ? 'Pick one and see what changes.' : 'Pick one and see what changes on the site. Drag to look around.'}</p>
       </div>
 
-      <div ref={frame} className="relative mt-2 h-[min(108vw,480px)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
+      <div className="relative mt-2 h-[min(108vw,480px)] lg:absolute lg:inset-0 lg:mt-0 lg:h-auto">
         <canvas
           ref={canvas}
           role="img"
+          aria-hidden={mode === 'flat'}
           aria-label={`3D model of an industrial site. ${effect[active.id]}`}
           className={`absolute inset-0 h-full w-full cursor-grab touch-pan-y transition-opacity duration-700 lg:[mask-image:linear-gradient(to_right,transparent_27%,#000_40%)] active:cursor-grabbing ${mode === '3d' ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         />

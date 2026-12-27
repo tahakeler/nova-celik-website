@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { billAt, thb, yearlySaving } from '@/lib/estimate';
 import { useTween } from '@/lib/motion';
+import { useScene } from '@/lib/scene/useScene';
+
+const coinNames = ['1,000,000', '100,000', '10,000', '1,000'];
 
 export default function Estimator() {
   const [position, setPosition] = useState(44);
@@ -11,6 +14,27 @@ export default function Estimator() {
   const bill = billAt(position);
   const target = useMemo(() => [yearlySaving(bill, cut)], [bill, cut]);
   const [shown] = useTween(target, 450);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<(HTMLSpanElement | null)[]>([]);
+  const start = useRef(target[0]);
+  const [coins, state] = useScene(
+    canvas,
+    async () => {
+      const { createCoins } = await import('@/lib/scene/coins');
+      return (surface) =>
+        createCoins(surface, start.current, (i, x, y, show) => {
+          const node = labels.current[i];
+          if (!node) return;
+          node.style.transform = `translate(${x * surface.clientWidth}px, ${y * surface.clientHeight}px) translate(-50%, 0)`;
+          node.style.opacity = String(show);
+        });
+    },
+    '0px 0px -120px 0px'
+  );
+  useEffect(() => {
+    start.current = target[0];
+    coins.current?.show(target[0]);
+  }, [target, coins]);
 
   return (
     <section data-tone="dark" className="bg-cobalt py-20 text-white md:py-28" aria-labelledby="save-title">
@@ -55,6 +79,23 @@ export default function Estimator() {
           </div>
         </div>
         <div className="flex flex-col justify-end">
+          <div aria-hidden className={`relative -mx-5 mb-4 h-[270px] sm:h-[360px] lg:-mt-16 lg:mr-0 ${state === 'flat' ? 'hidden' : ''}`}>
+            <canvas
+              ref={canvas}
+              className={`absolute inset-0 h-full w-full cursor-grab touch-pan-y transition-opacity duration-700 active:cursor-grabbing ${state === '3d' ? 'opacity-100' : 'opacity-0'}`}
+            />
+            {coinNames.map((name, i) => (
+              <span
+                key={name}
+                ref={(node) => {
+                  labels.current[i] = node;
+                }}
+                className="pointer-events-none absolute left-0 top-0 text-[13px] tabular-nums text-[#e6ecff] opacity-0 sm:text-[15px]"
+              >
+                {name}
+              </span>
+            ))}
+          </div>
           <p className="text-xl">You would keep</p>
           <p className="mt-1 text-[clamp(3rem,8vw,6.6rem)] font-semibold leading-none tracking-[-0.035em] text-dusk tabular-nums">
             {Math.round(shown).toLocaleString('en-US')}

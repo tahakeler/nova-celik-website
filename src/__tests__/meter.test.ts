@@ -1,3 +1,4 @@
+import { change } from '@/lib/estimate';
 import { averageKw, between, blocks, clock, days, meter, summary, toCsv } from '@/lib/meter';
 
 describe('meter data', () => {
@@ -39,4 +40,10 @@ describe('meter data', () => {
     expect(csv).toHaveLength(meter['2025-05-28'].length + 1);
     expect(csv[1].split(',')).toHaveLength(csv[0].split(',').length);
   });
+});
+
+test('savings are laid out in coins without losing more than a thousand baht', () => {
+  expect(change(558_000)).toEqual([0, 5, 5, 8]);
+  expect(change(48_000_000)).toEqual([48, 0, 0, 0]);
+  expect(change(2_400)).toEqual([0, 0, 0, 2]);
 });

@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ServiceId } from '@/data/services';
 import { demand, shapeOf, unpack } from '@/lib/curves';
-import { createStage, ease, type Pose } from '@/lib/scene/stage';
+import { createStage, ease, sunlight, type Pose } from '@/lib/scene/stage';
 
 const COBALT = 0x1d4ed8;
 const LEAF = 0x2f9a22;
@@ -38,6 +38,21 @@ export type Factory = {
 
 type Marker = (id: ServiceId, x: number, y: number, visible: boolean) => void;
 
+/** A white dot that fades out evenly, for glows and for the shade under things. */
+function softDot() {
+  const size = 128;
+  const surface = document.createElement('canvas');
+  surface.width = surface.height = size;
+  const pen = surface.getContext('2d');
+  if (pen) {
+    const fade = pen.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    for (let i = 0; i <= 10; i++) fade.addColorStop(i / 10, `rgba(255,255,255,${((1 + Math.cos((Math.PI * i) / 10)) / 2) ** 1.3})`);
+    pen.fillStyle = fade;
+    pen.fillRect(0, 0, size, size);
+  }
+  return new THREE.CanvasTexture(surface);
+}
+
 /** A small industrial site. Each service has a strength from 0 to 1 that fades its own changes in. */
 export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMarker: Marker): Factory {
   let active = first;
@@ -50,7 +65,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
     pose: poses[first],
     wide: 1.26,
     exposure: 1.02,
-    environment: 0.55,
+    environment: 0.42,
     onFrame(t, d) {
       ids.forEach((id) => (on[id] = ease(on[id], id === active ? 1 : 0, 3.4, d)));
       beats.forEach((beat) => beat(t, d));
@@ -66,8 +81,20 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
 
   const paint = (color: number, extra: THREE.MeshStandardMaterialParameters = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0, ...extra });
-  const clay = paint(0xf6f8ff);
-  const clayWarm = paint(0xe6ebfa);
+  /** Walls darken slightly towards the ground, as they do outdoors. */
+  const grounded = (material: THREE.MeshStandardMaterial) => {
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying float vUp;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (modelMatrix * vec4(transformed, 1.0)).y;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vUp;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(0.76, 0.81, 0.95), vec3(1.0), smoothstep(-0.9, 3.4, vUp));');
+    };
+    return material;
+  };
+  const clay = grounded(paint(0xf4f6fe));
+  const clayWarm = grounded(paint(0xe2e8f9));
   const steel = paint(0xb9c4e2, { roughness: 0.38, metalness: 0.45 });
   const navy = paint(0x1a2752, { roughness: 0.5 });
   const blue = paint(COBALT, { roughness: 0.42 });
@@ -85,18 +112,18 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
     return m;
   };
   /** A box standing on y, with softened edges. */
-  const block = (w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, parent?: THREE.Object3D, r = 0.1) =>
-    add(mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), material), x, y + h / 2, z, parent);
+  const block = (w: number, h: number, d: number, material: THREE.Material, x: number, y: number, z: number, parent?: THREE.Object3D, r = 0.13) =>
+    add(mesh(new RoundedBoxGeometry(w, h, d, 5, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), material), x, y + h / 2, z, parent);
   const post = (radius: number, h: number, material: THREE.Material, x: number, y: number, z: number, parent?: THREE.Object3D) =>
-    add(mesh(new THREE.CylinderGeometry(radius, radius, h, 28), material), x, y + h / 2, z, parent);
+    add(mesh(new THREE.CylinderGeometry(radius, radius, h, 48), material), x, y + h / 2, z, parent);
   const tube = (points: [number, number, number][], radius: number, material: THREE.Material, tension = 0.5) => {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', tension);
-    add(mesh(new THREE.TubeGeometry(curve, 70, radius, 8), material));
+    add(mesh(new THREE.TubeGeometry(curve, 160, radius, 16), material));
     return curve;
   };
   /** Beads of light that travel along a line. */
   const pulses = (curve: THREE.Curve<THREE.Vector3>, count: number, size: number, color: number, speed: number, strength: () => number) => {
-    const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(size, 12, 10), new THREE.MeshBasicMaterial({ color, toneMapped: false }), count);
+    const beads = new THREE.InstancedMesh(new THREE.SphereGeometry(size, 20, 16), new THREE.MeshBasicMaterial({ color, toneMapped: false }), count);
     beads.frustumCulled = false;
     scene.add(beads);
     const at = new THREE.Object3D();
@@ -115,17 +142,11 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
     });
   };
 
+  const blur = softDot();
+
   // Light
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c8f5, 1.1));
-  const sun = new THREE.DirectionalLight(0xfff3dc, 2.9);
-  sun.position.set(-20, 30, 22);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 22, bottom: -22, near: 5, far: 80 });
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.04;
-  sun.shadow.radius = 5;
-  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xa9bdf5, 0.95));
+  scene.add(sunlight(0xfff1d8, 2.7, [-20, 30, 22], 24, 22));
 
   // Ground
   block(36, 1.1, 26, clay, 0, -1.1, 1, undefined, 0.5);
@@ -145,7 +166,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
   block(16.3, 0.35, 0.5, blue, 2, -0.1, 1.4, roof);
   const tooth = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(4, 0), new THREE.Vector2(0.15, 1.9), new THREE.Vector2(0, 1.9)]);
   for (let i = 0; i < 4; i++) {
-    const body = mesh(new THREE.ExtrudeGeometry(tooth, { depth: 8.9, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2 }), clay);
+    const body = mesh(new THREE.ExtrudeGeometry(tooth, { depth: 8.9, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 5 }), clay);
     add(body, -6 + i * 4, 0.1, -7.4, roof);
     for (let k = 0; k < 4; k++) block(0.08, 1.15, 1.9, glass, -6.08 + i * 4, 0.45, -6.2 + k * 2.13, roof, 0.03);
   }
@@ -203,7 +224,12 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
   // Office
   block(5, 9, 6, clay, -10.8, 0, -3.4, undefined, 0.22);
   block(5.3, 0.4, 6.3, blue, -10.8, 9, -3.4);
-  const panes = new THREE.InstancedMesh(new RoundedBoxGeometry(0.72, 1.05, 0.08, 2, 0.03), paint(0xffffff, { roughness: 0.2, metalness: 0.1 }), 60);
+  const opening = new THREE.Shape();
+  opening.moveTo(-0.22, -0.52).lineTo(0.22, -0.52).quadraticCurveTo(0.36, -0.52, 0.36, -0.38);
+  opening.lineTo(0.36, 0.38).quadraticCurveTo(0.36, 0.52, 0.22, 0.52);
+  opening.lineTo(-0.22, 0.52).quadraticCurveTo(-0.36, 0.52, -0.36, 0.38);
+  opening.lineTo(-0.36, -0.38).quadraticCurveTo(-0.36, -0.52, -0.22, -0.52);
+  const panes = new THREE.InstancedMesh(new THREE.ExtrudeGeometry(opening, { depth: 0.04, bevelEnabled: false, curveSegments: 8 }), paint(0xffffff, { roughness: 0.2, metalness: 0.1 }), 60);
   const pane = new THREE.Object3D();
   const tint = new THREE.Color();
   let n = 0;
@@ -231,8 +257,8 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
   for (let i = 0; i < 3; i++) block(1.2, 1.7, 0.1, steel, 11.9 + i * 1.7, 0, -0.08, undefined, 0.03);
   [-14.2, -11].forEach((x) => {
     post(1.3, 3.6, clayWarm, x, 0, 5.4 + 0.2);
-    add(mesh(new THREE.SphereGeometry(1.3, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), clayWarm), x, 3.6, 5.6).scale.y = 0.45;
-    const band = add(mesh(new THREE.TorusGeometry(1.32, 0.07, 10, 40), blue), x, 2.7, 5.6);
+    add(mesh(new THREE.SphereGeometry(1.3, 64, 24, 0, Math.PI * 2, 0, Math.PI / 2), clayWarm), x, 3.6, 5.6).scale.y = 0.45;
+    const band = add(mesh(new THREE.TorusGeometry(1.32, 0.07, 16, 96), blue), x, 2.7, 5.6);
     band.rotation.x = Math.PI / 2;
   });
   tube([[-11, 1.1, 4.3], [-9, 1.1, 4.1], [-7.2, 1.1, 2.4], [-7, 1.1, 0.4], [-6, 1.1, -0.6]], 0.17, steel);
@@ -244,13 +270,19 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
     block(size, size * 0.62, size, coolMaterial, x, y, z, undefined, 0.12);
     post(size * 0.42, 0.1, navy, x, y + size * 0.62, z);
     const fan = add(new THREE.Group(), x, y + size * 0.62 + 0.13, z);
-    for (let i = 0; i < 4; i++) {
-      const blade = block(size * 0.36, 0.05, size * 0.15, clay, size * 0.19, 0, 0, undefined, 0.02);
+    for (let i = 0; i < 5; i++) {
+      const blade = mesh(new THREE.SphereGeometry(1, 24, 12), clay);
+      blade.scale.set(size * 0.16, 0.035, size * 0.075);
+      blade.position.x = size * 0.2;
+      blade.rotation.x = 0.35;
       const holder = new THREE.Group();
-      holder.rotation.y = (i * Math.PI) / 2;
+      holder.rotation.y = (i * Math.PI * 2) / 5;
       holder.add(blade);
       fan.add(holder);
     }
+    fan.add(mesh(new THREE.SphereGeometry(size * 0.07, 24, 16), clay));
+    const guard = add(mesh(new THREE.TorusGeometry(size * 0.42, 0.06, 12, 64), clay), x, y + size * 0.62 + 0.1, z);
+    guard.rotation.x = Math.PI / 2;
     fans.push(fan);
   };
   cooler(12.6, 3.45, -5.2, 2);
@@ -330,8 +362,8 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
   sheet.rotation.y = Math.PI / 2;
   add(sheet, 0, 6, 1);
   const waste = ([[-7, 1.1, 0.6], [14.8, 5.2, -2.2], [6.4, 2.6, -3.6], [-10.8, 6.3, -0.2], [-3.2, 4.2, -2.4]] as [number, number, number][]).map((p) => {
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 16), new THREE.MeshBasicMaterial({ color: HOT, transparent: true, depthTest: false }));
-    const halo = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), new THREE.MeshBasicMaterial({ color: HOT, transparent: true, depthWrite: false, depthTest: false }));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 24), new THREE.MeshBasicMaterial({ color: HOT, transparent: true, depthTest: false }));
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ color: HOT, map: blur, transparent: true, depthWrite: false, depthTest: false }));
     core.renderOrder = 4;
     halo.renderOrder = 3;
     add(core, ...p);
@@ -349,18 +381,18 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
       core.visible = halo.visible = found > 0.02;
       const beat = 1 + 0.18 * Math.sin(t * 4 + i);
       core.scale.setScalar(found);
-      halo.scale.setScalar(found * beat * 1.05 + 0.001);
+      halo.scale.setScalar(found * beat * 4.2 + 0.001);
       core.material.opacity = found;
-      halo.material.opacity = found * 0.3;
+      halo.material.opacity = found * 0.85;
     });
   });
 
   // Monitoring: sensors report to a hub above the site
   const hub = add(new THREE.Group(), 1, 10.8, -1);
-  const dial = mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 48), blue);
+  const dial = mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 96), blue);
   dial.rotation.x = Math.PI / 2 - 0.3;
   hub.add(dial);
-  const face = mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.1, 48), clay, false);
+  const face = mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.1, 96), clay, false);
   face.rotation.x = Math.PI / 2 - 0.3;
   add(face, 0, 0.06, 0.2, hub);
   const needle = add(new THREE.Group(), 0, 0.09, 0.29, hub);
@@ -389,7 +421,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
 
   // The day in 24 bars along the front edge: used, covered by sun, and saved
   const HOURS = 24;
-  const bar = new RoundedBoxGeometry(0.92, 1, 0.92, 2, 0.08);
+  const bar = new RoundedBoxGeometry(0.92, 1, 0.92, 5, 0.13);
   bar.translate(0, 0.5, 0);
   const stack = (material: THREE.Material) => {
     const m = new THREE.InstancedMesh(bar, material, HOURS);
@@ -434,17 +466,37 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
 
   // Life around the site
   const leaves = paint(0x4a8f45, { roughness: 0.9 });
-  ([[-15.6, 8.4, 1], [-13.6, 9.2, 0.8], [-11.8, 8.2, 1.1], [-16, 1, 0.9], [-16.2, -1.6, 1.1], [-16, -7, 1], [16.6, 1.2, 0.8], [-7.2, 9.4, 0.7]] as const).forEach(([x, z, s]) => {
+  const trees = [[-15.6, 8.4, 1], [-13.6, 9.2, 0.8], [-11.8, 8.2, 1.1], [-16, 1, 0.9], [-16.2, -1.6, 1.1], [-16, -7, 1], [16.6, 1.2, 0.8], [-7.2, 9.4, 0.7]] as const;
+  trees.forEach(([x, z, s]) => {
     post(0.12 * s, 0.9 * s, wood, x, 0, z);
-    add(mesh(new THREE.IcosahedronGeometry(0.95 * s, 2), leaves), x, 1.6 * s, z);
-    add(mesh(new THREE.IcosahedronGeometry(0.65 * s, 2), leaves), x + 0.35 * s, 2.35 * s, z);
+    add(mesh(new THREE.SphereGeometry(0.95 * s, 40, 28), leaves), x, 1.6 * s, z);
+    add(mesh(new THREE.SphereGeometry(0.65 * s, 36, 24), leaves), x + 0.35 * s, 2.35 * s, z);
   });
+  // Soft shade where things meet the ground
+  const shade = (w: number, d: number, x: number, z: number, strength = 0.4, parent: THREE.Object3D = scene) => {
+    const patch = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ color: 0x24356f, map: blur, transparent: true, opacity: strength, depthWrite: false })
+    );
+    patch.rotation.x = -Math.PI / 2;
+    return add(patch, x, 0.14, z, parent);
+  };
+  shade(10, 11.5, -10.8, -3.4, 0.55);
+  shade(23, 14, 2, -3, 0.4);
+  shade(10.5, 12, 13.6, -3.6, 0.5);
+  shade(4.6, 4.6, -14.2, 5.6);
+  shade(4.6, 4.6, -11, 5.6);
+  shade(4.2, 3.6, -5.6, 7.6);
+  shade(36, 3, 0, 11.8, 0.3);
+  trees.forEach(([x, z, s]) => shade(3.2 * s, 3.2 * s, x, z, 0.45));
+
   const truck = add(new THREE.Group());
+  shade(6, 3, 0.3, 0, 0.5, truck);
   block(3, 1.6, 1.4, clay, -0.5, 0.45, 0, truck);
   block(1.1, 1.25, 1.35, blue, 1.75, 0.4, 0, truck, 0.2);
   block(0.1, 0.5, 1.1, glass, 2.3, 1, 0, truck, 0.04);
   [-1.4, 0.2, 1.7].forEach((x) => {
-    const wheel = add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.5, 20), navy), x, 0.4, 0, truck);
+    const wheel = add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 1.5, 40), navy), x, 0.4, 0, truck);
     wheel.rotation.x = Math.PI / 2;
   });
   beats.push((t) => {

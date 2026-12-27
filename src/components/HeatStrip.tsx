@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { heat } from '@/lib/heat';
 import { blocks, clock, dayLabel, days, meter } from '@/lib/meter';
-import { useSeen } from '@/lib/motion';
-import type { Terrain } from '@/lib/scene/terrain';
+import { useScene } from '@/lib/scene/useScene';
 
 const SLOTS = 48;
 const SIZE = 1440 / SLOTS;
@@ -31,39 +30,24 @@ const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
 /** Four recorded days, one cell for every half hour. */
 export default function HeatStrip() {
   const [at, setAt] = useState({ row: highest.row, slot: highest.slot });
-  const [solid, setSolid] = useState(false);
-  const [able, setAble] = useState(false);
-  const holder = useRef<HTMLDivElement>(null);
+  const [flat, setFlat] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const terrain = useRef<Terrain | null>(null);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
   const start = useRef(at);
-  const near = useSeen(holder, '-80px 0px -80px 0px');
-
-  useEffect(() => {
-    if (!near) return;
-    let gone = false;
-    const load = async () => {
-      const { canDraw3d } = await import('@/lib/scene/stage');
-      if (gone || !canDraw3d()) return;
-      const { createTerrain } = await import('@/lib/scene/terrain');
-      const surface = canvas.current;
-      if (gone || !surface) return;
-      terrain.current = createTerrain(surface, rowsKw, HOURS, start.current, setAt, (i, x, y) => {
-        const node = labels.current[i];
-        if (node) node.style.transform = `translate(${x * surface.clientWidth}px, ${y * surface.clientHeight}px) translate(${i < rows.length ? '-100%' : '-50%'}, -50%)`;
-      });
-      setAble(true);
-      setSolid(true);
-    };
-    load().catch(() => undefined); // The flat chart stays in place.
-    return () => {
-      gone = true;
-      terrain.current?.dispose();
-      terrain.current = null;
-    };
-  }, [near]);
-  useEffect(() => terrain.current?.select(at), [at]);
+  const [ridges, state] = useScene(
+    canvas,
+    async () => {
+      const { createRidges } = await import('@/lib/scene/ridges');
+      return (surface) =>
+        createRidges(surface, rowsKw, HOURS, start.current, setAt, (i, x, y) => {
+          const node = labels.current[i];
+          if (node) node.style.transform = `translate(${x * surface.clientWidth}px, ${y * surface.clientHeight}px) translate(${i < rows.length ? '-100%' : '-50%'}, -50%)`;
+        });
+    },
+    '-80px 0px -80px 0px'
+  );
+  const solid = state === '3d' && !flat;
+  useEffect(() => ridges.current?.select(at), [at, ridges]);
 
   const { day, cells } = rows[at.row];
   const kw = cells[at.slot];
@@ -92,14 +76,13 @@ export default function HeatStrip() {
           </span>
           <span className="text-dusk">{reading}</span>
         </p>
-        {able && (
-          <button type="button" className="btn-glass" onClick={() => setSolid(!solid)}>
+        {state === '3d' && (
+          <button type="button" className="btn-glass" onClick={() => setFlat(!flat)}>
             {solid ? 'Show flat chart' : 'Show in 3D'}
           </button>
         )}
       </div>
       <div
-        ref={holder}
         role="slider"
         tabIndex={0}
         aria-label="Power over four recorded days. Left and right change the time, up and down change the day."
@@ -157,7 +140,7 @@ export default function HeatStrip() {
       </div>
       <p className="mt-4 text-[15px] text-[#c6cfe8]">
         Each row is a day, 26 to 29 May 2025, in half-hour averages. Blue is low power and yellow is high. Gaps
-        have no reading.{solid && ' Drag to turn it, or pick a tower to read it.'}
+        have no reading.{solid && ' Drag to turn it, or pick a point on a ridge to read it.'}
       </p>
     </div>
   );

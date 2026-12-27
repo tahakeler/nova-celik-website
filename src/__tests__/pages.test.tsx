@@ -66,7 +66,7 @@ test('contact message is filled only from sensible figures', () => {
 test('service explorer shows the picked service', () => {
   render(<ServiceExplorer />);
   fireEvent.click(screen.getByRole('button', { name: /HVAC optimization/ }));
-  expect(screen.getByRole('img')).toHaveAccessibleName(/^3D model of an industrial site\. The rooftop units slow down/);
+  expect(screen.getByRole('img')).toHaveAccessibleName('Sketch: The afternoon cooling peak, reduced');
 });
 
 test('four-day strip can be read with the keyboard', () => {

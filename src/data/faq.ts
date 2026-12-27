@@ -9,7 +9,7 @@ export const faq = [
   },
   {
     q: 'What kinds of sites do you work with?',
-    a: 'Factories, hospitals, universities and energy plants, along with commercial buildings and infrastructure.',
+    a: 'Industrial facilities, power plants, commercial buildings such as hospitals and universities, and homes.',
   },
   {
     q: 'Is the data on your dashboard page real?',
@@ -25,6 +25,6 @@ export const faq = [
   },
   {
     q: 'How do I start, or get support?',
-    a: 'Email cancelik@novacelikco.com, call +66 62 594 8929, or message us on WhatsApp or LINE.',
+    a: 'Email contact@novacelikco.com, call +66 62 594 8929, or message us on WhatsApp or LINE.',
   },
 ];

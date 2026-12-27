@@ -6,10 +6,34 @@ import ServiceCurve from '@/components/ServiceCurve';
 import { services } from '@/data/services';
 
 const sites = [
-  { name: 'Factories', need: 'Motors, compressed air, process heat and cooling' },
-  { name: 'Hospitals', need: 'Cooling and ventilation that can never stop' },
-  { name: 'Universities', need: 'Many buildings with very different hours' },
-  { name: 'Energy plants', need: 'The power a plant uses to run itself' },
+  {
+    name: 'Factories',
+    need: 'Lower energy cost for every unit you make, with the same product quality.',
+    src: '/images/machine-engineer.jpg',
+    alt: 'Engineer with ear protection working on a machine in a factory',
+    className: 'md:col-span-7',
+  },
+  {
+    name: 'Commercial buildings',
+    need: 'Offices, hospitals and universities that stay comfortable on less power.',
+    src: '/images/office-towers.jpg',
+    alt: 'Glass office towers seen from the street',
+    className: 'md:col-span-5',
+  },
+  {
+    name: 'Power plants',
+    need: 'More efficiency on the way from energy production to consumption.',
+    src: '/images/solar-engineers.jpg',
+    alt: 'Two engineers in safety harnesses standing among solar panels',
+    className: 'md:col-span-5',
+  },
+  {
+    name: 'Homes',
+    need: 'Smaller utility bills and more comfortable rooms.',
+    src: '/images/home-energy.jpg',
+    alt: 'Tablet on a living room table showing a home energy rating',
+    className: 'md:col-span-7',
+  },
 ];
 
 const steps = [
@@ -103,26 +127,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="sites-title" className="grid lg:grid-cols-2">
-        <div className="relative min-h-[340px] lg:min-h-[640px]">
-          <Image
-            src="/images/bangkok-river.jpg"
-            alt="Sunset over central Bangkok and the Chao Phraya river"
-            fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover object-[50%_72%]"
-          />
-        </div>
-        <div className="flex flex-col justify-center px-5 py-16 sm:px-8 lg:max-w-[620px] lg:px-16">
+      <section className="band" aria-labelledby="sites-title">
+        <div className="wrap">
           <h2 id="sites-title">Where we work</h2>
-          <dl className="mt-8">
+          <ul className="mt-10 grid gap-x-6 gap-y-10 md:grid-cols-12">
             {sites.map((s) => (
-              <div key={s.name} className="border-t border-line py-5">
-                <dt className="text-xl font-semibold">{s.name}</dt>
-                <dd className="text-ink-soft">{s.need}</dd>
-              </div>
+              <li key={s.name} className={s.className}>
+                <div className="relative h-[clamp(230px,30vw,380px)] overflow-hidden rounded-xl">
+                  <Image
+                    src={s.src}
+                    alt={s.alt}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 58vw"
+                    className="object-cover"
+                  />
+                </div>
+                <h3 className="mt-4 text-2xl">{s.name}</h3>
+                <p className="mt-1 max-w-[46ch] text-ink-soft">{s.need}</p>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       </section>
 
@@ -139,21 +163,28 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="band" aria-labelledby="academy-title">
-        <div className="wrap grid gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
-          <div>
-            <h2 id="academy-title">Efficiency Academy</h2>
-            <p className="mt-5 max-w-[52ch] text-lg text-ink-soft">
-              We also teach what we do. The Academy covers energy efficiency, sustainability and
-              engineering, for working professionals and for students.
-            </p>
-            <Link href="/contact" className="btn-line mt-7">Ask about the Academy</Link>
-          </div>
-          <ul className="self-end text-[clamp(1.5rem,3vw,2.2rem)] font-semibold leading-snug">
-            <li className="border-t border-line py-4">Hands-on workshops</li>
-            <li className="border-t border-line py-4">Live demonstrations</li>
-            <li className="border-y border-line py-4">Expert-led lectures</li>
+      <section aria-labelledby="academy-title" className="grid lg:grid-cols-2">
+        <div className="flex flex-col justify-center px-5 py-16 sm:px-8 lg:ml-auto lg:w-full lg:max-w-[620px] lg:py-24 lg:pr-16">
+          <h2 id="academy-title">Efficiency Academy</h2>
+          <p className="mt-5 text-lg text-ink-soft">
+            We also teach what we do. Our training combines theory with practical examples, for
+            companies, working professionals and students.
+          </p>
+          <ul className="mt-6 text-xl font-semibold">
+            <li className="border-t border-line py-3">Hands-on workshops</li>
+            <li className="border-t border-line py-3">Live demonstrations</li>
+            <li className="border-y border-line py-3">Expert-led lectures</li>
           </ul>
+          <Link href="/contact" className="btn-line mt-8 self-start">Ask about the Academy</Link>
+        </div>
+        <div className="relative min-h-[300px] lg:min-h-[620px]">
+          <Image
+            src="/images/pipe-inspection.jpg"
+            alt="Technician in a hard hat checking metal pipes with a handheld analyzer"
+            fill
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover object-[35%_50%]"
+          />
         </div>
       </section>
 

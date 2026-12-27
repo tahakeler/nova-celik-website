@@ -13,6 +13,7 @@ const facts = [
   ['Based in', 'Don Mueang, Bangkok'],
   ['Recognition', 'Smart Start-Up program, recognized by the Thailand Investment and Expat Services Center (TIESC)'],
   ['Focus', 'Energy efficiency for the industrial sector'],
+  ['Works with', 'International business partners in energy efficiency and energy engineering'],
   ['Also helps with', 'Preparing for Thailand’s Climate Change Act'],
 ];
 
@@ -21,7 +22,7 @@ export default function AboutPage() {
     <>
       <PageTitle title="Energy engineers, based in Bangkok">
         <p>
-          NovaCelik is Thailand’s first process-oriented energy efficiency company. We start with how
+          NovaCelik is Thailand’s first process-oriented industrial energy efficiency start-up. We start with how
           a site works, then make it work with less energy.
         </p>
       </PageTitle>

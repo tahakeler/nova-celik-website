@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { clock } from '@/lib/meter';
+import { useSeen } from '@/lib/motion';
 
 export type Series = {
   name: string;
@@ -9,6 +10,8 @@ export type Series = {
   points: { t: number; value: number }[];
   fill?: boolean;
   width?: number;
+  /** Fades the line back without removing it. */
+  dim?: boolean;
 };
 
 type Props = {
@@ -23,6 +26,8 @@ type Props = {
   readonly from?: number;
   readonly to?: number;
   readonly band?: { from: number; to: number; label: string };
+  /** Hatches the space between the first two series inside the band. */
+  readonly compare?: boolean;
   readonly limit?: { value: number; label: string };
   readonly initialTime: number;
   readonly dark?: boolean;
@@ -39,18 +44,21 @@ export default function LoadChart({
   max,
   ticks,
   digits = 0,
-  height = 360,
+  height: tall = 360,
   from = 0,
   to = 1440,
   band,
+  compare = false,
   limit,
   initialTime,
   dark = false,
 }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(900);
+  const height = width < 560 ? Math.min(tall, 270) : tall;
   const [time, setTime] = useState(initialTime);
   const gradient = useId();
+  const seen = useSeen(box);
 
   useEffect(() => {
     const node = box.current;
@@ -78,6 +86,13 @@ export default function LoadChart({
   };
   const path = (points: Series['points']) =>
     points.map((p, i) => `${i ? 'L' : 'M'}${x(p.t).toFixed(1)} ${y(p.value).toFixed(1)}`).join('');
+
+  const inBand = (points: Series['points']) =>
+    band ? points.filter((p) => p.t >= band.from && p.t <= band.to) : [];
+  const gap =
+    band && series.length > 1
+      ? `${path(inBand(series[0].points))}${path([...inBand(series[1].points)].reverse()).replace('M', 'L')}Z`
+      : null;
 
   const readings = series.map((s) => {
     const nearest = s.points.reduce<Series['points'][number] | null>(
@@ -149,6 +164,9 @@ export default function LoadChart({
               <stop offset="0" stopColor={series[0].color} stopOpacity=".34" />
               <stop offset="1" stopColor={series[0].color} stopOpacity=".04" />
             </linearGradient>
+            <pattern id={`${gradient}-gap`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="2.4" height="7" fill={dark ? '#ffe08a' : '#b4470e'} />
+            </pattern>
           </defs>
           {band && (
             <>
@@ -186,26 +204,43 @@ export default function LoadChart({
               </text>
             )
           )}
-          {series.map((s) =>
-            segments(s.points).map((points) => (
-              <g key={`${s.name}-${points[0].t}`}>
-                {s.fill && (
-                  <path
-                    d={`${path(points)}L${x(points[points.length - 1].t)} ${y(min)}L${x(points[0].t)} ${y(min)}Z`}
-                    fill={`url(#${gradient})`}
-                  />
-                )}
-                <path
-                  d={path(points)}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth={s.width ?? 2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              </g>
-            ))
+          {gap && (
+            <path
+              d={gap}
+              fill={`url(#${gradient}-gap)`}
+              className="transition-opacity duration-500"
+              opacity={compare ? 1 : 0}
+            />
           )}
+          <g
+            className="transition-[clip-path] duration-[1600ms] ease-out"
+            style={{ clipPath: `inset(-20px ${seen ? 0 : 100}% -20px 0)` }}
+          >
+            {series.map((s) =>
+              segments(s.points).map((points) => (
+                <g
+                  key={`${s.name}-${points[0].t}`}
+                  className="transition-opacity duration-500"
+                  opacity={s.dim ? 0.14 : 1}
+                >
+                  {s.fill && (
+                    <path
+                      d={`${path(points)}L${x(points[points.length - 1].t)} ${y(min)}L${x(points[0].t)} ${y(min)}Z`}
+                      fill={`url(#${gradient})`}
+                    />
+                  )}
+                  <path
+                    d={path(points)}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={s.width ?? 2}
+                    strokeLinejoin="round"
+                    strokeLinecap="round"
+                  />
+                </g>
+              ))
+            )}
+          </g>
           {limit && (
             <g>
               <line
@@ -238,7 +273,8 @@ export default function LoadChart({
           />
           {readings.map(
             (r) =>
-              r.at && (
+              r.at &&
+              !r.dim && (
                 <circle
                   key={r.name}
                   cx={x(r.at.t)}

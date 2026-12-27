@@ -22,7 +22,7 @@ export default function RequestDemoPage() {
         />
       </div>
       <div className="px-5 py-14 sm:px-8 lg:max-w-[820px] lg:px-16 lg:py-20">
-        <h1 className="text-[clamp(2.2rem,4.4vw,3.4rem)]">Request a demo</h1>
+        <h1 className="rise text-[clamp(2.4rem,5vw,4.2rem)]">Request a demo</h1>
         <p className="mb-10 mt-4 max-w-[56ch] text-lg text-ink-soft">
           We will show you how we monitor a site and where savings usually hide. Want a look first?{' '}
           <Link href="/dashboard" className="link">Open the dashboard</Link>.

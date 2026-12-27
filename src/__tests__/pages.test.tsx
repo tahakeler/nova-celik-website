@@ -1,8 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import ContactForm from '@/components/ContactForm';
 import Dashboard from '@/components/Dashboard';
+import Estimator from '@/components/Estimator';
+import HeatStrip from '@/components/HeatStrip';
 import NightGap from '@/components/NightGap';
+import ServiceExplorer from '@/components/ServiceExplorer';
 import SiteHeader from '@/components/SiteHeader';
+import { billAt, estimateMessage } from '@/lib/estimate';
 
 jest.mock('next/navigation', () => ({ usePathname: () => '/services' }));
 
@@ -40,4 +44,34 @@ test('night comparison recalculates cost and handles an empty price', () => {
   expect(screen.getByText(/THB in one morning/).textContent).not.toBe(before);
   fireEvent.change(price, { target: { value: '' } });
   expect(screen.queryByText(/THB in one morning/)).toBeNull();
+});
+
+test('savings sliders carry their figures to the contact page', () => {
+  render(<Estimator />);
+  fireEvent.change(screen.getByLabelText('If you used this much less'), { target: { value: '20' } });
+  expect(screen.getByRole('link', { name: 'Ask us if this is realistic' })).toHaveAttribute(
+    'href',
+    `/contact?bill=${billAt(44)}&cut=20`
+  );
+});
+
+test('contact message is filled only from sensible figures', () => {
+  expect(estimateMessage('100000', '10')).toContain('120,000 THB a year');
+  expect(estimateMessage('100000', null)).toBeUndefined();
+  expect(estimateMessage('<b>', '10')).toBeUndefined();
+  expect(estimateMessage('100000', '400')).toBeUndefined();
+});
+
+test('service explorer shows the picked service', () => {
+  render(<ServiceExplorer />);
+  fireEvent.click(screen.getByRole('button', { name: /HVAC optimization/ }));
+  expect(screen.getByRole('img')).toHaveAccessibleName('Sketch: The afternoon cooling peak, reduced');
+});
+
+test('four-day strip can be read with the keyboard', () => {
+  render(<HeatStrip />);
+  const strip = screen.getByRole('slider');
+  fireEvent.keyDown(strip, { key: 'ArrowDown' });
+  fireEvent.keyDown(strip, { key: 'ArrowRight' });
+  expect(strip).toHaveAttribute('aria-valuetext', expect.stringMatching(/^28 May, 07:15: \d+ kW$/));
 });

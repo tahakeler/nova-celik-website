@@ -49,7 +49,7 @@
     @apply py-20 md:py-28;
   }
   .btn {
-    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-6 py-3 text-base font-semibold transition-colors duration-150;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg px-6 py-3 text-base font-semibold transition duration-200 active:scale-[.98];
   }
   .btn-primary {
     @apply btn bg-cobalt text-white hover:bg-cobalt-deep;
@@ -60,11 +60,84 @@
   .btn-line {
     @apply btn border border-current hover:bg-ink hover:text-white;
   }
+  .btn-glass {
+    @apply btn border border-white/60 bg-[#101a3a73] text-white hover:bg-white hover:text-ink;
+  }
+  /* Drag surface over the hero line. The visible handle is drawn separately. */
+  .scrub {
+    @apply m-0 cursor-ew-resize touch-pan-y appearance-none bg-transparent outline-none;
+  }
+  .scrub::-webkit-slider-thumb {
+    @apply h-[92px] w-12 cursor-grab appearance-none bg-transparent;
+  }
+  .scrub::-moz-range-thumb {
+    @apply h-[92px] w-12 cursor-grab border-0 bg-transparent;
+  }
+  .slide {
+    @apply m-0 block h-11 w-full cursor-pointer appearance-none bg-transparent;
+    --track: linear-gradient(90deg, #ffe08a var(--at), #ffffff59 var(--at));
+  }
+  .slide::-webkit-slider-runnable-track {
+    @apply h-1.5 rounded-full;
+    background: var(--track);
+  }
+  .slide::-moz-range-track {
+    @apply h-1.5 rounded-full;
+    background: var(--track);
+  }
+  .slide::-webkit-slider-thumb {
+    @apply -mt-[11px] h-7 w-7 appearance-none rounded-full bg-white shadow-lg transition-transform;
+  }
+  .slide::-moz-range-thumb {
+    @apply h-7 w-7 rounded-full border-0 bg-white shadow-lg;
+  }
+  .slide:active::-webkit-slider-thumb {
+    @apply scale-110;
+  }
   .link {
     @apply font-semibold text-cobalt underline decoration-1 underline-offset-4 hover:decoration-2;
   }
   .field {
     @apply block min-h-[48px] w-full rounded-lg border border-[#7f89a8] bg-white px-4 py-3 text-base text-ink placeholder:text-ink-soft focus:border-cobalt focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-cobalt;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Tied to scroll position where the browser can do it. Elsewhere the finished state shows. */
+@supports (animation-timeline: view()) {
+  @keyframes draw {
+    from {
+      clip-path: inset(-10px 100% -10px 0);
+    }
+    to {
+      clip-path: inset(-10px 0 -10px 0);
+    }
+  }
+  .draw-on-scroll {
+    animation: draw linear both;
+    animation-timeline: view();
+    animation-range: entry 60% cover 62%;
+  }
+  @keyframes drift {
+    from {
+      transform: scale(1.14) translateY(-4%);
+    }
+    to {
+      transform: scale(1.14) translateY(4%);
+    }
+  }
+  .drift {
+    animation: drift linear both;
+    animation-timeline: view();
   }
 }
 

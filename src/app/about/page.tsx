@@ -26,14 +26,14 @@ export default function AboutPage() {
           a site works, then make it work with less energy.
         </p>
       </PageTitle>
-      <div className="relative h-[clamp(280px,46vw,600px)]">
+      <div className="relative h-[clamp(300px,50vw,720px)] overflow-hidden">
         <Image
           src="/images/wat-arun.jpg"
           alt="Wat Arun temple in Bangkok under a blue sky"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-[50%_60%]"
+          className="drift object-cover object-[50%_60%]"
         />
       </div>
       <section className="band" aria-labelledby="facts-title">

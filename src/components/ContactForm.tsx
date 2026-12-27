@@ -5,9 +5,9 @@ import { company } from '@/lib/company';
 
 const subjects = ['Request a demo', 'Energy audit', 'Energy monitoring', 'Efficiency Academy', 'Something else'];
 
-type Props = { readonly defaultSubject?: string };
+type Props = { readonly defaultSubject?: string; readonly defaultMessage?: string };
 
-export default function ContactForm({ defaultSubject = 'Energy audit' }: Props) {
+export default function ContactForm({ defaultSubject = 'Energy audit', defaultMessage }: Props) {
   const [message, setMessage] = useState<{ subject: string; body: string } | null>(null);
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
 
@@ -75,7 +75,8 @@ export default function ContactForm({ defaultSubject = 'Energy audit' }: Props) 
           id="message"
           name="message"
           required
-          rows={5}
+          rows={defaultMessage ? 7 : 5}
+          defaultValue={defaultMessage}
           className="field"
           placeholder="For example: a food factory in Rayong that wants to cut its cooling costs"
         />

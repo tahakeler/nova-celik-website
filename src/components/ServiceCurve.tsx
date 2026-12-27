@@ -1,69 +1,71 @@
+'use client';
+
+import { useId, useRef } from 'react';
 import type { ServiceId } from '@/data/services';
+import { demand, plainShape, POINTS, shapeOf, unpack } from '@/lib/curves';
+import { useSeen, useTween } from '@/lib/motion';
 
-const demand = 'M0 96C30 94 44 88 62 66S96 26 128 24s44 10 66 12 38 34 62 48 42 12 64 12';
-const reduced = 'M0 104C30 103 48 98 66 82S100 56 128 54s46 4 66 7 38 22 62 32 42 11 64 11';
+const W = 640;
+const H = 340;
+const FLOOR = H - 34;
+const x = (i: number) => (i / (POINTS - 1)) * W;
+const y = (v: number) => FLOOR - (v / 112) * (FLOOR - 8);
+const trace = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+const area = (values: number[]) => `${trace(values)}L${W} ${FLOOR}L0 ${FLOOR}Z`;
+const demandLine = trace(demand);
+const demandArea = area(demand);
 
-/** A small sketch of what each service does to a site's daily demand. */
-export default function ServiceCurve({ id, label }: { readonly id: ServiceId; readonly label: string }) {
-  const area = (d: string) => `${d}V120H0Z`;
+type Props = { readonly id: ServiceId; readonly label: string; readonly dark?: boolean };
+
+/** A sketch of one day of demand that changes into what the service does to it. */
+export default function ServiceCurve({ id, label, dark = false }: Props) {
+  const box = useRef<HTMLElement>(null);
+  const seen = useSeen(box);
+  const hatch = useId();
+  const shape = unpack(useTween(seen ? shapeOf[id] : plainShape, 900));
+  const saved = dark ? '#8df07a' : '#267a1c';
+  const use = dark ? '#5b86ff' : '#1d4ed8';
+  const text = dark ? '#c6cfe8' : '#475170';
+
   return (
-    <figure>
-      <svg viewBox="0 0 320 124" className="block w-full" role="img" aria-label={`Sketch: ${label}`}>
+    <figure ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="block w-full overflow-visible" role="img" aria-label={`Sketch: ${label}`}>
         <defs>
-          <pattern id={`hatch-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="2.4" height="6" fill="#267a1c" />
+          <pattern id={hatch} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="2.2" height="8" fill={saved} />
           </pattern>
-          <clipPath id={`area-${id}`}>
-            <path d={area(demand)} />
-          </clipPath>
         </defs>
-        {id === 'consulting' && (
-          <>
-            <path d={area(demand)} fill={`url(#hatch-${id})`} />
-            <path d={area(reduced)} fill="#1d4ed8" stroke="#fff" strokeWidth="3" />
-          </>
-        )}
-        {id === 'hvac' && (
-          <>
-            <path d={area(demand)} fill="#1d4ed8" />
-            <path d="M84 0H232V52C196 62 120 62 84 52Z" fill="#fff" clipPath={`url(#area-${id})`} />
-            <path d={demand} fill="none" stroke="#267a1c" strokeWidth="2.5" strokeDasharray="5 5" />
-          </>
-        )}
-        {id === 'renewables' && (
-          <>
-            <path d={area(demand)} fill="#1d4ed8" />
-            <path d="M72 120C100 118 112 62 158 58s60 60 88 62Z" fill="#ffe08a" />
-          </>
-        )}
-        {id === 'monitoring' && (
-          <>
-            <path d={demand} fill="none" stroke="#1d4ed8" strokeWidth="3" />
-            {[
-              [4, 96], [36, 90], [62, 66], [92, 34], [128, 24], [162, 31], [194, 36], [226, 62], [256, 84], [286, 95], [316, 96],
-            ].map(([cx, cy]) => (
-              <g key={cx}>
-                <line x1={cx} x2={cx} y1={cy} y2="120" stroke="#1d4ed8" strokeOpacity=".35" />
-                <circle cx={cx} cy={cy} r="4.5" fill="#267a1c" />
-              </g>
-            ))}
-          </>
-        )}
-        {id === 'automation' && (
-          <>
-            <path d="M0 104H56V72H92V34H150V58H176V34H228V80H262V104H320V120H0Z" fill="#1d4ed8" />
-            <path d={demand} fill="none" stroke="#267a1c" strokeWidth="2.5" strokeDasharray="5 5" />
-          </>
-        )}
-        {id === 'compliance' && (
-          <>
-            <path d={area(reduced)} fill="#1d4ed8" />
-            <line x1="0" x2="320" y1="36" y2="36" stroke="#267a1c" strokeWidth="3" />
-          </>
-        )}
-        <line x1="0" x2="320" y1="121" y2="121" stroke="#101a3a" strokeWidth="2" />
+        <path d={demandArea} fill={`url(#${hatch})`} />
+        <path d={area(shape.use)} fill={dark ? '#101a3a' : '#fff'} />
+        <path d={area(shape.use)} fill={use} />
+        <path d={area(shape.solar)} fill="#ffe08a" />
+        <path d={demandLine} fill="none" stroke={saved} strokeWidth="2.5" strokeDasharray="7 6" />
+        <g opacity={shape.dots}>
+          {demand.map((v, i) =>
+            i % 3 === 0 ? (
+              <circle key={i} cx={x(i)} cy={y(v)} r={7 * shape.dots} fill="#ffe08a" stroke="#101a3a" strokeWidth="2" />
+            ) : null
+          )}
+        </g>
+        <line
+          x1="0"
+          x2={W * shape.limit}
+          y1={y(63)}
+          y2={y(63)}
+          stroke={dark ? '#ffe08a' : '#101a3a'}
+          strokeWidth="3"
+          opacity={shape.limit > 0.02 ? 1 : 0}
+        />
+        <line x1="0" x2={W} y1={FLOOR} y2={FLOOR} stroke={dark ? '#fff' : '#101a3a'} strokeWidth="2" />
+        {['00:00', '06:00', '12:00', '18:00', '24:00'].map((t, i) => (
+          <text key={t} x={(i / 4) * W} y={H - 6} fontSize="20" fill={text} textAnchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}>
+            {t}
+          </text>
+        ))}
       </svg>
-      <figcaption className="mt-3 text-[15px] text-ink-soft">{label}</figcaption>
+      <figcaption className="mt-4 text-base" style={{ color: text }}>
+        Sketch: {label.charAt(0).toLowerCase() + label.slice(1)}.
+      </figcaption>
     </figure>
   );
 }

@@ -12,7 +12,18 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
 
+  const [scrolled, setScrolled] = useState(false);
+  // The homepage opens on a photo, so the bar stays clear until you scroll.
+  const clear = pathname === '/' && !scrolled && !open;
+
   useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -31,23 +42,25 @@ export default function SiteHeader() {
       href={item.href}
       onClick={() => setOpen(false)}
       aria-current={pathname === item.href ? 'page' : undefined}
-      className="flex min-h-[44px] items-center py-2 text-lg font-medium underline-offset-8 hover:underline aria-[current=page]:text-cobalt aria-[current=page]:underline lg:text-base"
+      className="flex min-h-[44px] items-center py-2 text-lg font-medium underline-offset-8 hover:underline aria-[current=page]:underline lg:text-base"
     >
       {item.label}
     </Link>
   ));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white">
+    <header
+      className={`sticky top-0 z-40 border-b transition-colors duration-300 ${clear ? 'border-transparent text-white' : 'border-line bg-white text-ink'}`}
+    >
       <div className="wrap flex h-[76px] items-center justify-between gap-6">
         <Link href="/" aria-label="NovaCelik home" className="shrink-0">
-          <Image src="/brand/logo.svg" alt="" width={148} height={48} priority unoptimized />
+          <Image src={clear ? '/brand/logo-white.svg' : '/brand/logo.svg'} alt="" width={148} height={48} priority unoptimized />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
           {links}
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/request-demo" className="btn-primary hidden sm:inline-flex">
+          <Link href="/request-demo" className={`${clear ? 'btn-glass' : 'btn-primary'} hidden sm:inline-flex`}>
             Request a demo
           </Link>
           <button

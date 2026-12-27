@@ -21,11 +21,11 @@ export default function ServicesPage() {
             key={s.id}
             id={s.id}
             aria-labelledby={`${s.id}-title`}
-            className="grid gap-8 border-t border-ink py-12 md:grid-cols-[1fr_1.25fr] md:gap-16 md:py-16"
+            className="grid gap-8 border-t border-ink py-12 md:grid-cols-[1.1fr_1fr] md:items-center md:gap-20 md:py-24"
           >
             <ServiceCurve id={s.id} label={s.curve} />
             <div>
-              <h2 id={`${s.id}-title`} className="text-[clamp(1.7rem,3vw,2.4rem)]">{s.title}</h2>
+              <h2 id={`${s.id}-title`} className="text-[clamp(1.9rem,3.6vw,3rem)]">{s.title}</h2>
               <p className="mt-4 max-w-[58ch] text-lg">{s.description}</p>
               <ul className="mt-6 grid gap-x-8 gap-y-2 font-medium sm:grid-cols-2">
                 {s.benefits.map((b) => (

@@ -17,13 +17,6 @@ export const news: NewsItem[] = [
     "link": "https://www.cp24.com/news/canada/2025/06/10/renewable-cleanup-rules-making-alberta-less-competitive-for-investment-report/"
   },
   {
-    "title": "Best Samsung washing machines: AI tech innovations for your home",
-    "summary": "These Samsung appliances combine style, smart technology and energy efficiency for the perfect blend of affordability and innovation",
-    "source": "Evening Standard",
-    "date": "2025-06-08",
-    "link": "https://www.standard.co.uk/shopping/esbest/home-garden/household-appliances/best-samsung-washing-machines-ai-tech-b1229186.html"
-  },
-  {
     "title": "Suzlon Energy block deal: Promoters Tanti Family & Trust to offload 20 crore shares worth ₹1,295 crore",
     "summary": "Suzlon Energy block deal: The Suzlon Group's renewable energy major is expected to execute the block deal with its shares likely offered at a discount of up to three per cent to the current market price",
     "source": "Livemint",

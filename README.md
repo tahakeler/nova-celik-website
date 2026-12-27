@@ -1,54 +1,45 @@
-# NovaCelik Website
+# NovaCelik website
 
-This repository contains the public website for **NOVACELIK Company Limited**. It is built with Next.js, TypeScript and Tailwind CSS and includes a dynamic blog, interactive dashboard and marketing pages.
+The public website of NOVACELIK Company Limited, built with Next.js, TypeScript and Tailwind CSS.
 
-## Getting Started
-
-Install dependencies and launch the development server:
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000
 ```
 
-The build process runs a static asset check before compiling:
+| Command | What it does |
+|---|---|
+| `npm run build` then `npm start` | Production build |
+| `npm test` | Tests |
+| `npm run lint` / `npm run typecheck` | Code checks |
 
-```bash
-npm run prebuild && npm run build
-```
+## Where things are
 
-The application will be available at [http://localhost:3000](http://localhost:3000).
+| Change | File |
+|---|---|
+| Phone, email, address, menu | `src/lib/company.ts` |
+| Services | `src/data/services.ts` |
+| Questions and answers | `src/data/faq.ts` |
+| Pages | `src/app/<page>/page.tsx` |
+| Colors and fonts | `tailwind.config.js`, `src/styles/globals.css` |
 
-## Scripts
+## Meter data
 
-### Blog Generation
-
-The `scripts/generate_blogs.py` script fetches articles from the GNews API and updates `src/modules/blog/data/blog.ts`.
+The homepage chart and the dashboard read `src/data/meter.json`, made from the raw export in
+`data/meter-export.xlsx`. The export switches from MW to kW partway through; the script corrects that.
 
 ```bash
 pip install -r requirements.txt
-export GNEWS_API_KEY=your_api_key
-python scripts/generate_blogs.py
+python scripts/build_meter_data.py
 ```
 
-Optional variables:
+## News page
 
-- `GNEWS_QUERY` – search keywords (default: `"energy efficiency OR sustainability OR renewable"`)
-- `GNEWS_LANG` – language code (default: `"en"`)
-- `GNEWS_NUM_POSTS` – number of articles to fetch (default: `50`)
-- `BLOG_OUTPUT` – override the output path for the generated file
+`scripts/generate_news.py` refreshes `src/data/news.ts` from GNews. Set `GNEWS_API_KEY` in the
+environment first; never put the key in the code. `scripts/install_news_cron.sh` schedules it daily.
 
-Logs are written to `logs/blog_generation.log`. To run the script automatically every day at noon, execute `scripts/install_blog_cron.sh` which installs a cron job writing output to `logs/cron.log`.
+## Contact form
 
-## Documentation
-
-Refer to the documents in `docs/` for project guidelines:
-
-- [docs/STYLE_GUIDE.md](docs/STYLE_GUIDE.md) – design and code conventions
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – directory layout overview
-- [docs/WORKFLOWS.md](docs/WORKFLOWS.md) – development process and troubleshooting
-- [docs/RESPONSIVE_GUIDE.md](docs/RESPONSIVE_GUIDE.md) – breakpoints and testing notes
-
-## Structure
-
-Source files are organized under `src/` with feature modules in `src/modules/` and shared components in `src/components/`. Static assets live in `public/images`, `public/svgs`, and `public/excel`.
+The site has no mail server. The form opens the visitor's own email app with the message filled in.

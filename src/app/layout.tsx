@@ -1,34 +1,48 @@
-// src/app/layout.tsx
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { Archivo } from 'next/font/google';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
 import '@/styles/globals.css';
-import { Inter } from 'next/font/google';
-import Navbar from '@/components/layout/Navbar';
-import Footer from '@/components/layout/Footer';
 
-const inter = Inter({ subsets: ['latin'] });
+const archivo = Archivo({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
+  variable: '--font-archivo',
+  display: 'swap',
+});
 
-export const metadata = {
-  title: 'NovaCelik',
-  description: 'Industrial Efficiency Solutions',
+export const metadata: Metadata = {
+  metadataBase: new URL('https://novacelikco.com'),
+  title: {
+    default: 'NovaCelik | Energy efficiency for industry in Thailand',
+    template: '%s | NovaCelik',
+  },
+  description:
+    'NovaCelik helps factories, buildings and infrastructure in Thailand use less energy, with audits, monitoring, HVAC optimization, automation and renewables.',
+  icons: { icon: '/brand/icon.svg' },
+  openGraph: {
+    siteName: 'NovaCelik',
+    type: 'website',
+    images: [{ url: '/images/bangkok-dusk.jpg', width: 2400, height: 1520 }],
+  },
 };
 
-export const viewport = {
-  width: 'device-width',
-  initialScale: 1,
-};
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#ffffff' };
 
-export default function RootLayout({ children }: { readonly children: React.ReactNode }) {
+export default function RootLayout({ children }: { readonly children: ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${inter.className} scroll-smooth bg-white text-gray-900`}>
+    <html lang="en" className={archivo.variable}>
+      <body>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only absolute top-2 left-2 bg-blue-700 text-white px-3 py-2 rounded-md z-50"
+          className="sr-only z-50 rounded-lg bg-cobalt px-4 py-3 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
-          Skip to Content
+          Skip to content
         </a>
-        <Navbar />
+        <SiteHeader />
         <main id="main-content">{children}</main>
-        <Footer />
+        <SiteFooter />
       </body>
     </html>
   );

@@ -11,7 +11,7 @@ const channels = [
 export default function SiteFooter() {
   const item = 'inline-flex min-h-[40px] items-center underline-offset-4 hover:underline';
   return (
-    <footer className="bg-ink text-white">
+    <footer data-tone="dark" className="bg-ink text-white">
       <div className="wrap grid grid-cols-2 gap-x-6 gap-y-10 py-16 md:gap-12 md:grid-cols-[1.5fr_1fr_1fr_1.4fr]">
         <div className="col-span-2 md:col-span-1">
           <Image src="/brand/logo-white.svg" alt="NovaCelik" width={180} height={58} unoptimized />

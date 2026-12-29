@@ -5,6 +5,7 @@ import Estimator from '@/components/Estimator';
 import HeatStrip from '@/components/HeatStrip';
 import NightGap from '@/components/NightGap';
 import ServiceExplorer from '@/components/ServiceExplorer';
+import ServiceTour from '@/components/ServiceTour';
 import SiteHeader from '@/components/SiteHeader';
 import { parseLayout } from '@/lib/dashboard';
 import { billAt, estimateMessage } from '@/lib/estimate';
@@ -26,6 +27,8 @@ test('contact form never claims a message was sent', () => {
   fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Somchai' } });
   fireEvent.change(screen.getByLabelText('Work email'), { target: { value: 'a@example.com' } });
   fireEvent.change(screen.getByLabelText('Your site and what you need'), { target: { value: 'Hello' } });
+  fireEvent.click(screen.getByRole('radio', { name: 'Energy monitoring' }));
+  expect(screen.getByRole('radio', { name: 'Energy audit' })).not.toBeChecked();
   fireEvent.click(screen.getByRole('button', { name: 'Open as an email' }));
   expect(screen.getByRole('status')).toHaveTextContent('not sent yet');
 });
@@ -108,4 +111,10 @@ test('a damaged saved layout is ignored', () => {
   expect(parseLayout('["nope"]')).toBeNull();
   expect(parseLayout('{')).toBeNull();
   expect(parseLayout('["cost","energy"]')).toEqual(['cost', 'energy']);
+});
+
+test('services page shows a sketch for every service when 3D is missing', () => {
+  render(<ServiceTour />);
+  expect(screen.getAllByRole('img')).toHaveLength(6);
+  expect(screen.getAllByRole('link', { name: 'Ask about this service' })[1]).toHaveAttribute('href', '/contact?service=hvac');
 });

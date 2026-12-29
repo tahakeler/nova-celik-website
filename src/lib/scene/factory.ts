@@ -20,6 +20,16 @@ const poses: Record<ServiceId, Pose> = {
   compliance: { yaw: -4, pitch: 17, distance: 64, target: [0, 2.6, 4] },
 };
 
+/** Closer views for the services page, where each service has the screen to itself. */
+const closePoses: Record<ServiceId, Pose> = {
+  consulting: { yaw: -30, pitch: 25, distance: 62, target: [0, 2.4, 1] },
+  hvac: { yaw: 38, pitch: 30, distance: 40, target: [8.6, 4.2, -2] },
+  renewables: { yaw: 28, pitch: 31, distance: 40, target: [7.6, 1.6, 5] },
+  monitoring: { yaw: -18, pitch: 18, distance: 60, target: [0, 5.2, 0] },
+  automation: { yaw: -12, pitch: 20, distance: 44, target: [2, 4.6, -1] },
+  compliance: { yaw: -22, pitch: 15, distance: 48, target: [-1, 2, 6] },
+};
+
 /** Where the clickable marker of each service floats. */
 export const anchors: Record<ServiceId, [number, number, number]> = {
   consulting: [-12, 5.6, 5.5],
@@ -54,7 +64,9 @@ function softDot() {
 }
 
 /** A small industrial site. Each service has a strength from 0 to 1 that fades its own changes in. */
-export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMarker: Marker): Factory {
+export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMarker?: Marker): Factory {
+  // Without markers this is the guided tour, which moves in closer.
+  const views = onMarker ? poses : closePoses;
   let active = first;
   const on = Object.fromEntries(Object.keys(poses).map((id) => [id, id === first ? 1 : 0])) as Record<ServiceId, number>;
   const ids = Object.keys(poses) as ServiceId[];
@@ -62,7 +74,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
 
   const spot = new THREE.Vector3();
   const stage = createStage(canvas, {
-    pose: poses[first],
+    pose: views[first],
     wide: 1.26,
     exposure: 1.02,
     environment: 0.42,
@@ -71,6 +83,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
       beats.forEach((beat) => beat(t, d));
     },
     onPlaced() {
+      if (!onMarker) return;
       ids.forEach((id) => {
         spot.set(...anchors[id]).project(stage.camera);
         onMarker(id, (spot.x + 1) / 2, (1 - spot.y) / 2, spot.z < 1);
@@ -533,7 +546,7 @@ export function createFactory(canvas: HTMLCanvasElement, first: ServiceId, onMar
   return {
     show(id) {
       active = id;
-      stage.look(poses[id]);
+      stage.look(views[id]);
     },
     shift: stage.shift,
     dispose: stage.dispose,

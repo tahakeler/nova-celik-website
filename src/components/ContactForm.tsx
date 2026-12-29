@@ -45,6 +45,19 @@ export default function ContactForm({ defaultSubject = 'Energy audit', defaultMe
   const text = 'mb-1.5 block font-medium';
   return (
     <form onSubmit={submit} className="grid gap-5 sm:grid-cols-2">
+      <fieldset className="mb-2 sm:col-span-2">
+        <legend className={text}>What is it about?</legend>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {subjects.map((s) => (
+            <label key={s} className="press cursor-pointer">
+              <input type="radio" name="subject" value={s} defaultChecked={s === defaultSubject} className="peer sr-only" />
+              <span className="flex min-h-[44px] items-center rounded-full border border-ink/25 px-4 font-medium transition-colors duration-200 hover:border-ink peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-cobalt">
+                {s}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div>
         <label htmlFor="name" className={text}>Your name</label>
         <input id="name" name="name" required autoComplete="name" className="field" />
@@ -60,14 +73,6 @@ export default function ContactForm({ defaultSubject = 'Energy audit', defaultMe
       <div>
         <label htmlFor="phone" className={text}>Phone (optional)</label>
         <input id="phone" name="phone" type="tel" autoComplete="tel" className="field" />
-      </div>
-      <div className="sm:col-span-2">
-        <label htmlFor="subject" className={text}>What is it about?</label>
-        <select id="subject" name="subject" defaultValue={defaultSubject} className="field">
-          {subjects.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
       </div>
       <div className="sm:col-span-2">
         <label htmlFor="message" className={text}>Your site and what you need</label>

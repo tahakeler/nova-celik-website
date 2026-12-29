@@ -75,6 +75,12 @@
       inset 0 10px 18px -12px rgb(255 255 255 / 0.4),
       0 12px 32px -12px rgb(0 0 0 / 0.5);
   }
+  /* Layers that share one 3D space. A long transition makes them follow the pointer softly. */
+  .deck {
+    transform-style: preserve-3d;
+    transform: rotateX(calc(10deg + var(--tip, 0deg))) rotateY(calc(-16deg + var(--turn, 0deg))) rotateZ(2deg);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .glass-mark {
     background: rgb(16 26 58 / 0.09);
     box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.7);
